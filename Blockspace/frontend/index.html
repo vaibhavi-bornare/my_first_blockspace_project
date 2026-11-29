@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | BlogSpace</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header class="navbar"><a class="brand" href="index.html">Blog<span>Space</span></a>
+        <nav><a href="index.html">Home</a><a class="active" href="dashboard.html">Dashboard</a><a
+                href="create.html">Write</a></nav>
+        <div class="nav-actions"><a class="btn btn-outline" href="login.html" id="accountLink">Log in</a><a
+                class="btn btn-primary" href="create.html">+ New post</a></div><button class="menu-toggle"
+            aria-label="Toggle navigation">☰</button>
+    </header>
+    <main class="dashboard-main">
+        <div class="dash-head">
+            <div><span class="eyebrow">YOUR WORKSPACE</span>
+                <h1>My dashboard</h1>
+                <p class="muted">Manage your stories and keep your ideas moving.</p>
+            </div><a class="btn btn-primary" href="create.html">＋ Write a post</a>
+        </div>
+        <div class="stats-row">
+            <div class="stat"><span>Published posts</span><strong id="postCount">0</strong></div>
+            <div class="stat"><span>Words written</span><strong id="wordCount">0</strong></div>
+            <div class="stat"><span>Account</span><strong id="userName">Guest</strong></div>
+        </div>
+        <div class="section-heading dash-list-heading">
+            <h2>Your posts</h2><span class="muted">Edit or delete your stories</span>
+        </div>
+        <div id="dashboardPosts" class="dashboard-posts"></div>
+    </main>
+    <footer><a class="brand" href="index.html">Blog<span>Space</span></a>
+        <p>Made for ideas that matter.</p><small>© 2026 BlogSpace</small>
+    </footer>
+    <script src="app.js"></script>
+</body>
+
+</html>
