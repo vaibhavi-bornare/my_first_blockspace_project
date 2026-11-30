@@ -8,16 +8,13 @@ function savePosts(posts) {
     localStorage.setItem("blogspace_posts", JSON.stringify(posts));
 }
 
-
 // GET CURRENT USER
 function currentUser() {
     return JSON.parse(localStorage.getItem("blogspace_user"));
 }
 
-
 // CREATE AND EDIT BLOG
 function initEditor() {
-
     let form = document.getElementById("postForm");
 
     if (!form) return;
@@ -25,87 +22,60 @@ function initEditor() {
     let editId = localStorage.getItem("blogspace_edit_id");
     let posts = getPosts();
 
-    let existing = posts.find(
-        p => String(p.id) === editId
-    );
-
+    let existing = posts.find(p => String(p.id) === editId);
     let user = currentUser();
 
     if (existing) {
-
         document.getElementById("editorHeading").textContent = "Edit your story";
-
         document.getElementById("postTitle").value = existing.title;
         document.getElementById("postExcerpt").value = existing.excerpt;
         document.getElementById("postCategory").value = existing.category;
         document.getElementById("postContent").value = existing.content;
-
     }
 
     const content = document.getElementById("postContent");
     const preview = document.getElementById("wordPreview");
 
     function words() {
-
         preview.textContent =
             (content.value.trim().match(/\S+/g) || []).length + " words";
-
     }
 
     content.addEventListener("input", words);
-
     words();
-
 
     // FORM SUBMIT
     form.addEventListener("submit", async (e) => {
-
         e.preventDefault();
 
         const msg = form.querySelector(".form-message");
 
         if (!user) {
-
             msg.textContent = "Please login before publishing.";
-
             setTimeout(() => location.href = "login.html", 900);
-
             return;
-
         }
 
         let title = document.getElementById("postTitle").value.trim();
-
         let excerpt = document.getElementById("postExcerpt").value.trim();
-
         let category = document.getElementById("postCategory").value;
-
         let body = content.value.trim();
 
-
         if (body.split(/\s+/).length < 4) {
-
             msg.textContent = "Please add a little more to your story.";
-
             return;
-
         }
-
 
         // EDIT EXISTING BLOG
         if (existing) {
-
             try {
-
                 const response = await fetch(
                     `http://localhost:5000/api/blogs/${existing.id}`,
                     {
                         method: "PUT",
-
                         headers: {
                             "Content-Type": "application/json"
                         },
-
                         body: JSON.stringify({
                             title,
                             excerpt,
@@ -119,15 +89,11 @@ function initEditor() {
                 const data = await response.json();
 
                 if (!response.ok) {
-
                     msg.textContent = data.message;
-
                     return;
-
                 }
 
                 msg.textContent = data.message;
-
                 localStorage.removeItem("blogspace_edit_id");
 
                 setTimeout(() => {
@@ -135,30 +101,22 @@ function initEditor() {
                 }, 1000);
 
             } catch (error) {
-
                 msg.textContent = "Backend connection failed!";
-
                 console.log("Update Error:", error);
-
             }
 
             return;
-
         }
-
 
         // CREATE BLOG API
         try {
-
             const response = await fetch(
                 "http://localhost:5000/api/blogs",
                 {
                     method: "POST",
-
                     headers: {
                         "Content-Type": "application/json"
                     },
-
                     body: JSON.stringify({
                         title,
                         excerpt,
@@ -173,19 +131,14 @@ function initEditor() {
             const data = await response.json();
 
             if (!response.ok) {
-
                 msg.textContent = data.message;
-
                 return;
-
             }
 
             let item = data.blog;
-
             item.id = String(item.id);
 
             posts.unshift(item);
-
             savePosts(posts);
 
             msg.textContent = data.message;
@@ -195,15 +148,10 @@ function initEditor() {
             }, 1000);
 
         } catch (error) {
-
             msg.textContent = "Backend connection failed!";
-
             console.log(error);
-
         }
-
     });
-
 }
 
 
@@ -211,30 +159,22 @@ function initEditor() {
 const registerForm = document.getElementById("registerForm");
 
 if (registerForm) {
-
     registerForm.addEventListener("submit", async (e) => {
-
         e.preventDefault();
 
         const name = registerForm.querySelector('[name="name"]').value.trim();
-
         const email = registerForm.querySelector('[name="email"]').value.trim();
-
         const password = registerForm.querySelector('[name="password"]').value;
-
         const msg = registerForm.querySelector(".form-message");
 
         try {
-
             const response = await fetch(
                 "http://localhost:5000/api/register",
                 {
                     method: "POST",
-
                     headers: {
                         "Content-Type": "application/json"
                     },
-
                     body: JSON.stringify({
                         name,
                         email,
@@ -246,15 +186,11 @@ if (registerForm) {
             const data = await response.json();
 
             if (!response.ok) {
-
                 msg.textContent = data.message || "Registration failed!";
-
                 return;
-
             }
 
             msg.textContent = "Registration successful!";
-
             registerForm.reset();
 
             setTimeout(() => {
@@ -262,15 +198,10 @@ if (registerForm) {
             }, 1500);
 
         } catch (error) {
-
             msg.textContent = "Backend connection failed!";
-
             console.log(error);
-
         }
-
     });
-
 }
 
 
@@ -278,28 +209,21 @@ if (registerForm) {
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
-
     loginForm.addEventListener("submit", async (e) => {
-
         e.preventDefault();
 
         const email = loginForm.querySelector('[name="email"]').value.trim();
-
         const password = loginForm.querySelector('[name="password"]').value;
-
         const msg = loginForm.querySelector(".form-message");
 
         try {
-
             const response = await fetch(
                 "http://localhost:5000/api/login",
                 {
                     method: "POST",
-
                     headers: {
                         "Content-Type": "application/json"
                     },
-
                     body: JSON.stringify({
                         email,
                         password
@@ -310,11 +234,8 @@ if (loginForm) {
             const data = await response.json();
 
             if (!response.ok) {
-
                 msg.textContent = data.message || "Login failed!";
-
                 return;
-
             }
 
             localStorage.setItem(
@@ -329,15 +250,10 @@ if (loginForm) {
             }, 1000);
 
         } catch (error) {
-
             msg.textContent = "Backend connection failed!";
-
             console.log(error);
-
         }
-
     });
-
 }
 
 
@@ -347,7 +263,6 @@ initEditor();
 
 // INITIALIZE DASHBOARD
 async function initDashboard() {
-
     const dashboardPosts = document.getElementById("dashboardPosts");
 
     if (!dashboardPosts) return;
@@ -355,15 +270,11 @@ async function initDashboard() {
     const user = currentUser();
 
     if (!user) {
-
         window.location.href = "login.html";
-
         return;
-
     }
 
     try {
-
         const response = await fetch(
             "http://localhost:5000/api/blogs"
         );
@@ -371,124 +282,96 @@ async function initDashboard() {
         const data = await response.json();
 
         if (!response.ok) {
-
             dashboardPosts.textContent = "Failed to load blogs.";
-
             return;
-
         }
-
 
         // SAVE BLOGS IN LOCAL STORAGE
         savePosts(data.blogs);
-
 
         // SHOW CURRENT USER BLOGS
         const myBlogs = data.blogs.filter(
             blog => blog.author_email === user.email
         );
 
-
         // USER NAME
         document.getElementById("userName").textContent = user.name;
 
-
         // POST COUNT
         document.getElementById("postCount").textContent = myBlogs.length;
-
 
         // WORD COUNT
         let totalWords = 0;
 
         myBlogs.forEach(blog => {
-
             totalWords += blog.content.trim().split(/\s+/).length;
-
         });
 
         document.getElementById("wordCount").textContent = totalWords;
 
-
         if (myBlogs.length === 0) {
-
             dashboardPosts.textContent = "No posts published yet.";
-
             return;
-
         }
-
 
         dashboardPosts.innerHTML = "";
 
-
         // DISPLAY BLOGS
         myBlogs.forEach(blog => {
-
             const card = document.createElement("div");
-
             card.className = "dashboard-post-card";
-
 
             // BLOG TITLE
             const title = document.createElement("h3");
-
             title.textContent = blog.title;
 
+            // OPEN BLOG DETAILS PAGE
+            title.style.cursor = "pointer";
+
+            title.addEventListener("click", () => {
+                window.location.href = `blog-details.html?id=${blog.id}`;
+            });
 
             // BLOG EXCERPT
             const excerpt = document.createElement("p");
-
             excerpt.textContent = blog.excerpt;
-
 
             // BLOG CATEGORY
             const category = document.createElement("span");
-
             category.textContent = blog.category;
-
 
             // EDIT BUTTON
             const editBtn = document.createElement("button");
-
             editBtn.textContent = "Edit";
 
             editBtn.addEventListener("click", () => {
-
                 localStorage.setItem(
                     "blogspace_edit_id",
                     String(blog.id)
                 );
 
                 window.location.href = "create.html";
-
             });
-
 
             // DELETE BUTTON
             const deleteBtn = document.createElement("button");
-
             deleteBtn.textContent = "Delete";
 
             deleteBtn.addEventListener("click", async () => {
-
                 const confirmDelete = confirm(
                     "Are you sure you want to delete this blog?"
                 );
 
                 if (!confirmDelete) return;
 
-
                 try {
-
                     const deleteResponse = await fetch(
                         `http://localhost:5000/api/blogs/${blog.id}`,
                         {
                             method: "DELETE",
-
                             headers: {
                                 "Content-Type": "application/json"
                             },
-
                             body: JSON.stringify({
                                 authorEmail: user.email
                             })
@@ -498,29 +381,20 @@ async function initDashboard() {
                     const deleteData = await deleteResponse.json();
 
                     if (!deleteResponse.ok) {
-
                         alert(deleteData.message);
-
                         return;
-
                     }
 
                     alert("Blog deleted successfully!");
-
 
                     // REFRESH DASHBOARD
                     initDashboard();
 
                 } catch (error) {
-
                     console.log("Delete Error:", error);
-
                     alert("Backend connection failed!");
-
                 }
-
             });
-
 
             // APPEND ELEMENTS
             card.append(
@@ -532,19 +406,100 @@ async function initDashboard() {
             );
 
             dashboardPosts.appendChild(card);
-
         });
 
     } catch (error) {
-
         console.log("Dashboard Error:", error);
-
         dashboardPosts.textContent = "Backend connection failed!";
+    }
+}
+
+
+// INITIALIZE DASHBOARD
+initDashboard();
+// GET SINGLE BLOG DETAILS
+async function initBlogDetails() {
+
+    const blogDetails = document.getElementById("blogDetails");
+
+    if (!blogDetails) return;
+
+    // GET BLOG ID FROM URL
+    const params = new URLSearchParams(window.location.search);
+
+    const blogId = params.get("id");
+
+    if (!blogId || !/^\d+$/.test(blogId)) {
+        blogDetails.textContent = "Invalid Blog ID!";
+        return;
+    }
+
+    try {
+
+        // FETCH SINGLE BLOG FROM BACKEND
+        const response = await fetch(
+            `http://localhost:5000/api/blogs/${blogId}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            blogDetails.textContent = data.message || "Blog not found!";
+            return;
+        }
+
+        const blog = data.blog;
+
+        // BLOG TITLE
+        const title = document.createElement("h1");
+        title.textContent = blog.title;
+
+        // BLOG CATEGORY
+        const category = document.createElement("p");
+        category.textContent = "Category: " + blog.category;
+
+        // BLOG AUTHOR
+        const author = document.createElement("p");
+        author.textContent = "Written by: " + blog.author;
+
+        // PUBLISHED DATE
+        const date = document.createElement("p");
+
+        date.textContent = "Published on: " +
+            new Date(blog.created_at).toLocaleDateString();
+
+        // BLOG EXCERPT
+        const excerpt = document.createElement("h3");
+        excerpt.textContent = blog.excerpt;
+
+        // BLOG CONTENT
+        const content = document.createElement("p");
+        content.textContent = blog.content;
+        content.style.whiteSpace = "pre-wrap";
+        content.style.lineHeight = "1.8";
+
+        // DISPLAY BLOG DETAILS
+        blogDetails.innerHTML = "";
+
+        blogDetails.append(
+            title,
+            category,
+            author,
+            date,
+            excerpt,
+            content
+        );
+
+    } catch (error) {
+
+        console.log("Blog Details Error:", error);
+
+        blogDetails.textContent = "Backend connection failed!";
 
     }
 
 }
 
 
-// INITIALIZE DASHBOARD
-initDashboard();
+// INITIALIZE BLOG DETAILS PAGE
+initBlogDetails();

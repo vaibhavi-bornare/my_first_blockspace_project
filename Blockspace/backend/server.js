@@ -8,9 +8,10 @@ const bcrypt = require('bcryptjs');
 const app = express();
 const PORT = 5000;
 
-// Middleware
+// MIDDLEWARE
 app.use(cors());
 app.use(express.json());
+
 
 // HOME API
 app.get('/', (req, res) => {
@@ -204,6 +205,41 @@ app.get('/api/blogs', async (req, res) => {
 });
 
 
+// GET SINGLE BLOG API
+app.get('/api/blogs/:id', async (req, res) => {
+
+    try {
+
+        const blogId = req.params.id;
+
+        const [blogs] = await db.promise().query(
+            "SELECT * FROM blogs WHERE id = ?",
+            [blogId]
+        );
+
+        if (blogs.length === 0) {
+            return res.status(404).json({
+                message: "Blog not found!"
+            });
+        }
+
+        res.status(200).json({
+            blog: blogs[0]
+        });
+
+    } catch (error) {
+
+        console.log("Get Single Blog Error:", error);
+
+        res.status(500).json({
+            message: "Failed to fetch blog!"
+        });
+
+    }
+
+});
+
+
 // UPDATE BLOG API
 app.put('/api/blogs/:id', async (req, res) => {
 
@@ -299,5 +335,7 @@ app.delete('/api/blogs/:id', async (req, res) => {
 
 // START SERVER
 app.listen(PORT, () => {
+
     console.log(`Server running on port ${PORT}`);
+
 });
