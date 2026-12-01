@@ -3,18 +3,22 @@ function getPosts() {
     return JSON.parse(localStorage.getItem("blogspace_posts")) || [];
 }
 
+
 // SAVE POSTS IN LOCAL STORAGE
 function savePosts(posts) {
     localStorage.setItem("blogspace_posts", JSON.stringify(posts));
 }
+
 
 // GET CURRENT USER
 function currentUser() {
     return JSON.parse(localStorage.getItem("blogspace_user"));
 }
 
+
 // CREATE AND EDIT BLOG
 function initEditor() {
+
     let form = document.getElementById("postForm");
 
     if (!form) return;
@@ -46,6 +50,7 @@ function initEditor() {
 
     // FORM SUBMIT
     form.addEventListener("submit", async (e) => {
+
         e.preventDefault();
 
         const msg = form.querySelector(".form-message");
@@ -68,7 +73,9 @@ function initEditor() {
 
         // EDIT EXISTING BLOG
         if (existing) {
+
             try {
+
                 const response = await fetch(
                     `http://localhost:5000/api/blogs/${existing.id}`,
                     {
@@ -94,6 +101,7 @@ function initEditor() {
                 }
 
                 msg.textContent = data.message;
+
                 localStorage.removeItem("blogspace_edit_id");
 
                 setTimeout(() => {
@@ -101,8 +109,10 @@ function initEditor() {
                 }, 1000);
 
             } catch (error) {
+
                 msg.textContent = "Backend connection failed!";
                 console.log("Update Error:", error);
+
             }
 
             return;
@@ -110,6 +120,7 @@ function initEditor() {
 
         // CREATE BLOG API
         try {
+
             const response = await fetch(
                 "http://localhost:5000/api/blogs",
                 {
@@ -148,9 +159,12 @@ function initEditor() {
             }, 1000);
 
         } catch (error) {
+
             msg.textContent = "Backend connection failed!";
             console.log(error);
+
         }
+
     });
 }
 
@@ -159,7 +173,9 @@ function initEditor() {
 const registerForm = document.getElementById("registerForm");
 
 if (registerForm) {
+
     registerForm.addEventListener("submit", async (e) => {
+
         e.preventDefault();
 
         const name = registerForm.querySelector('[name="name"]').value.trim();
@@ -168,6 +184,7 @@ if (registerForm) {
         const msg = registerForm.querySelector(".form-message");
 
         try {
+
             const response = await fetch(
                 "http://localhost:5000/api/register",
                 {
@@ -191,6 +208,7 @@ if (registerForm) {
             }
 
             msg.textContent = "Registration successful!";
+
             registerForm.reset();
 
             setTimeout(() => {
@@ -198,9 +216,12 @@ if (registerForm) {
             }, 1500);
 
         } catch (error) {
+
             msg.textContent = "Backend connection failed!";
             console.log(error);
+
         }
+
     });
 }
 
@@ -209,7 +230,9 @@ if (registerForm) {
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
+
     loginForm.addEventListener("submit", async (e) => {
+
         e.preventDefault();
 
         const email = loginForm.querySelector('[name="email"]').value.trim();
@@ -217,6 +240,7 @@ if (loginForm) {
         const msg = loginForm.querySelector(".form-message");
 
         try {
+
             const response = await fetch(
                 "http://localhost:5000/api/login",
                 {
@@ -250,9 +274,12 @@ if (loginForm) {
             }, 1000);
 
         } catch (error) {
+
             msg.textContent = "Backend connection failed!";
             console.log(error);
+
         }
+
     });
 }
 
@@ -263,6 +290,7 @@ initEditor();
 
 // INITIALIZE DASHBOARD
 async function initDashboard() {
+
     const dashboardPosts = document.getElementById("dashboardPosts");
 
     if (!dashboardPosts) return;
@@ -274,7 +302,13 @@ async function initDashboard() {
         return;
     }
 
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+
+    let myBlogs = [];
+
     try {
+
         const response = await fetch(
             "http://localhost:5000/api/blogs"
         );
@@ -289,8 +323,8 @@ async function initDashboard() {
         // SAVE BLOGS IN LOCAL STORAGE
         savePosts(data.blogs);
 
-        // SHOW CURRENT USER BLOGS
-        const myBlogs = data.blogs.filter(
+        // CURRENT USER BLOGS
+        myBlogs = data.blogs.filter(
             blog => blog.author_email === user.email
         );
 
@@ -309,114 +343,228 @@ async function initDashboard() {
 
         document.getElementById("wordCount").textContent = totalWords;
 
-        if (myBlogs.length === 0) {
-            dashboardPosts.textContent = "No posts published yet.";
-            return;
+
+        // DYNAMIC CATEGORY OPTIONS
+        if (categoryFilter) {
+
+            const categories = [...new Set(
+                myBlogs.map(blog => blog.category)
+            )];
+
+            categoryFilter.innerHTML =
+                '<option value="all">All Categories</option>';
+
+            categories.forEach(cat => {
+
+                const option = document.createElement("option");
+
+                option.value = cat;
+                option.textContent = cat;
+
+                categoryFilter.appendChild(option);
+
+            });
+
         }
 
-        dashboardPosts.innerHTML = "";
 
-        // DISPLAY BLOGS
-        myBlogs.forEach(blog => {
-            const card = document.createElement("div");
-            card.className = "dashboard-post-card";
+        // DISPLAY BLOGS FUNCTION
+        function displayBlogs(blogs) {
 
-            // BLOG TITLE
-            const title = document.createElement("h3");
-            title.textContent = blog.title;
+            dashboardPosts.innerHTML = "";
 
-            // OPEN BLOG DETAILS PAGE
-            title.style.cursor = "pointer";
+            if (blogs.length === 0) {
 
-            title.addEventListener("click", () => {
-                window.location.href = `blog-details.html?id=${blog.id}`;
-            });
+                dashboardPosts.textContent = "No blogs found.";
 
-            // BLOG EXCERPT
-            const excerpt = document.createElement("p");
-            excerpt.textContent = blog.excerpt;
+                return;
+            }
 
-            // BLOG CATEGORY
-            const category = document.createElement("span");
-            category.textContent = blog.category;
+            blogs.forEach(blog => {
 
-            // EDIT BUTTON
-            const editBtn = document.createElement("button");
-            editBtn.textContent = "Edit";
+                const card = document.createElement("div");
 
-            editBtn.addEventListener("click", () => {
-                localStorage.setItem(
-                    "blogspace_edit_id",
-                    String(blog.id)
-                );
+                card.className = "dashboard-post-card";
 
-                window.location.href = "create.html";
-            });
 
-            // DELETE BUTTON
-            const deleteBtn = document.createElement("button");
-            deleteBtn.textContent = "Delete";
+                // BLOG TITLE
+                const title = document.createElement("h3");
 
-            deleteBtn.addEventListener("click", async () => {
-                const confirmDelete = confirm(
-                    "Are you sure you want to delete this blog?"
-                );
+                title.textContent = blog.title;
 
-                if (!confirmDelete) return;
+                title.style.cursor = "pointer";
 
-                try {
-                    const deleteResponse = await fetch(
-                        `http://localhost:5000/api/blogs/${blog.id}`,
-                        {
-                            method: "DELETE",
-                            headers: {
-                                "Content-Type": "application/json"
-                            },
-                            body: JSON.stringify({
-                                authorEmail: user.email
-                            })
-                        }
+                title.addEventListener("click", () => {
+
+                    window.location.href =
+                        `blog-details.html?id=${blog.id}`;
+
+                });
+
+
+                // BLOG EXCERPT
+                const excerpt = document.createElement("p");
+
+                excerpt.textContent = blog.excerpt;
+
+
+                // BLOG CATEGORY
+                const category = document.createElement("span");
+
+                category.textContent = blog.category;
+
+
+                // EDIT BUTTON
+                const editBtn = document.createElement("button");
+
+                editBtn.textContent = "Edit";
+
+                editBtn.addEventListener("click", () => {
+
+                    localStorage.setItem(
+                        "blogspace_edit_id",
+                        String(blog.id)
                     );
 
-                    const deleteData = await deleteResponse.json();
+                    window.location.href = "create.html";
 
-                    if (!deleteResponse.ok) {
-                        alert(deleteData.message);
-                        return;
+                });
+
+
+                // DELETE BUTTON
+                const deleteBtn = document.createElement("button");
+
+                deleteBtn.textContent = "Delete";
+
+                deleteBtn.addEventListener("click", async () => {
+
+                    const confirmDelete = confirm(
+                        "Are you sure you want to delete this blog?"
+                    );
+
+                    if (!confirmDelete) return;
+
+                    try {
+
+                        const deleteResponse = await fetch(
+                            `http://localhost:5000/api/blogs/${blog.id}`,
+                            {
+                                method: "DELETE",
+                                headers: {
+                                    "Content-Type": "application/json"
+                                },
+                                body: JSON.stringify({
+                                    authorEmail: user.email
+                                })
+                            }
+                        );
+
+                        const deleteData = await deleteResponse.json();
+
+                        if (!deleteResponse.ok) {
+
+                            alert(deleteData.message);
+
+                            return;
+                        }
+
+                        alert("Blog deleted successfully!");
+
+                        // REFRESH DASHBOARD
+                        initDashboard();
+
+                    } catch (error) {
+
+                        console.log("Delete Error:", error);
+
+                        alert("Backend connection failed!");
+
                     }
 
-                    alert("Blog deleted successfully!");
+                });
 
-                    // REFRESH DASHBOARD
-                    initDashboard();
 
-                } catch (error) {
-                    console.log("Delete Error:", error);
-                    alert("Backend connection failed!");
-                }
+                // APPEND ELEMENTS
+                card.append(
+                    title,
+                    excerpt,
+                    category,
+                    editBtn,
+                    deleteBtn
+                );
+
+                dashboardPosts.appendChild(card);
+
             });
 
-            // APPEND ELEMENTS
-            card.append(
-                title,
-                excerpt,
-                category,
-                editBtn,
-                deleteBtn
-            );
+        }
 
-            dashboardPosts.appendChild(card);
-        });
+
+        // SEARCH AND CATEGORY FILTER FUNCTION
+        function filterBlogs() {
+
+            const searchText = searchInput
+                ? searchInput.value.toLowerCase().trim()
+                : "";
+
+            const selectedCategory = categoryFilter
+                ? categoryFilter.value
+                : "all";
+
+            const filteredBlogs = myBlogs.filter(blog => {
+
+                const matchesSearch =
+                    blog.title.toLowerCase().includes(searchText) ||
+                    (blog.excerpt || "").toLowerCase().includes(searchText) ||
+                    (blog.content || "").toLowerCase().includes(searchText);
+
+                const matchesCategory =
+                    selectedCategory === "all" ||
+                    blog.category === selectedCategory;
+
+                return matchesSearch && matchesCategory;
+
+            });
+
+            displayBlogs(filteredBlogs);
+
+        }
+
+
+        // SEARCH EVENT
+        if (searchInput) {
+
+            searchInput.addEventListener("input", filterBlogs);
+
+        }
+
+
+        // CATEGORY FILTER EVENT
+        if (categoryFilter) {
+
+            categoryFilter.addEventListener("change", filterBlogs);
+
+        }
+
+
+        // DISPLAY ALL BLOGS INITIALLY
+        displayBlogs(myBlogs);
 
     } catch (error) {
+
         console.log("Dashboard Error:", error);
+
         dashboardPosts.textContent = "Backend connection failed!";
+
     }
+
 }
 
 
 // INITIALIZE DASHBOARD
 initDashboard();
+
+
 // GET SINGLE BLOG DETAILS
 async function initBlogDetails() {
 
@@ -450,17 +598,24 @@ async function initBlogDetails() {
 
         const blog = data.blog;
 
+
         // BLOG TITLE
         const title = document.createElement("h1");
+
         title.textContent = blog.title;
+
 
         // BLOG CATEGORY
         const category = document.createElement("p");
+
         category.textContent = "Category: " + blog.category;
+
 
         // BLOG AUTHOR
         const author = document.createElement("p");
+
         author.textContent = "Written by: " + blog.author;
+
 
         // PUBLISHED DATE
         const date = document.createElement("p");
@@ -468,15 +623,22 @@ async function initBlogDetails() {
         date.textContent = "Published on: " +
             new Date(blog.created_at).toLocaleDateString();
 
+
         // BLOG EXCERPT
         const excerpt = document.createElement("h3");
+
         excerpt.textContent = blog.excerpt;
+
 
         // BLOG CONTENT
         const content = document.createElement("p");
+
         content.textContent = blog.content;
+
         content.style.whiteSpace = "pre-wrap";
+
         content.style.lineHeight = "1.8";
+
 
         // DISPLAY BLOG DETAILS
         blogDetails.innerHTML = "";
