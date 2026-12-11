@@ -463,12 +463,20 @@ async function initDashboard() {
 
         // USER NAME
 
-        document.getElementById("userName").textContent = user.name;
+        const userName = document.getElementById("userName");
+
+        if (userName) {
+            userName.textContent = user.name;
+        }
 
 
         // POST COUNT
 
-        document.getElementById("postCount").textContent = myBlogs.length;
+        const postCount = document.getElementById("postCount");
+
+        if (postCount) {
+            postCount.textContent = myBlogs.length;
+        }
 
 
         // WORD COUNT
@@ -477,11 +485,15 @@ async function initDashboard() {
 
         myBlogs.forEach(blog => {
 
-            totalWords += (blog.content || "").trim().split(/\s+/).length;
+            totalWords += (blog.content || "").trim().split(/\s+/).filter(Boolean).length;
 
         });
 
-        document.getElementById("wordCount").textContent = totalWords;
+        const wordCount = document.getElementById("wordCount");
+
+        if (wordCount) {
+            wordCount.textContent = totalWords;
+        }
 
 
         // DYNAMIC CATEGORY OPTIONS
@@ -616,8 +628,6 @@ async function initDashboard() {
 
                         alert("Blog deleted successfully!");
 
-                        // REFRESH DASHBOARD
-
                         initDashboard();
 
                     } catch (error) {
@@ -664,7 +674,7 @@ async function initDashboard() {
             const filteredBlogs = myBlogs.filter(blog => {
 
                 const matchesSearch =
-                    blog.title.toLowerCase().includes(searchText) ||
+                    (blog.title || "").toLowerCase().includes(searchText) ||
                     (blog.excerpt || "").toLowerCase().includes(searchText) ||
                     (blog.content || "").toLowerCase().includes(searchText);
 
@@ -780,42 +790,67 @@ async function initBlogDetails() {
 
         // BLOG CATEGORY
 
-        const category = document.createElement("p");
+        const category = document.createElement("span");
 
-        category.textContent = "Category: " + blog.category;
+        category.className = "blog-category-badge";
+
+        category.textContent = blog.category;
+
+
+        // BLOG INFORMATION BOX
+
+        const infoBox = document.createElement("div");
+
+        infoBox.className = "blog-info-box";
 
 
         // BLOG AUTHOR
 
-        const author = document.createElement("p");
+        const author = document.createElement("span");
 
-        author.textContent = "Written by: " + blog.author;
+        author.textContent = "✍️ Written by: ";
+
+        const authorName = document.createElement("strong");
+
+        authorName.textContent = blog.author || "Unknown Author";
+
+        author.appendChild(authorName);
 
 
         // PUBLISHED DATE
 
-        const date = document.createElement("p");
+        const date = document.createElement("span");
 
-        date.textContent = "Published on: " +
-            new Date(blog.created_at).toLocaleDateString();
+        date.textContent = "📅 Published on: ";
+
+        const publishDate = document.createElement("strong");
+
+        publishDate.textContent = blog.created_at
+            ? new Date(blog.created_at).toLocaleDateString("en-IN")
+            : "Date unavailable";
+
+        date.appendChild(publishDate);
+
+
+        // ADD AUTHOR AND DATE
+
+        infoBox.append(author, date);
 
 
         // BLOG EXCERPT
 
         const excerpt = document.createElement("h3");
 
-        excerpt.textContent = blog.excerpt;
+        excerpt.textContent = blog.excerpt || "";
 
 
         // BLOG CONTENT
 
         const content = document.createElement("p");
 
-        content.textContent = blog.content;
+        content.className = "blog-full-content";
 
-        content.style.whiteSpace = "pre-wrap";
-
-        content.style.lineHeight = "1.8";
+        content.textContent = blog.content || "";
 
 
         // DISPLAY BLOG DETAILS
@@ -823,10 +858,9 @@ async function initBlogDetails() {
         blogDetails.innerHTML = "";
 
         blogDetails.append(
-            title,
             category,
-            author,
-            date,
+            title,
+            infoBox,
             excerpt,
             content
         );

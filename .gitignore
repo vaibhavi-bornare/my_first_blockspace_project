@@ -1,2 +1,11 @@
-Blockspace/backend/node_modules/
-Blockspace/backend/.env
+# Ignore all node_modules folders
+**/node_modules/
+
+# Ignore environment files and secret keys
+**/.env
+
+# Ignore log files
+*.log
+
+# Ignore system files
+.DS_Store
