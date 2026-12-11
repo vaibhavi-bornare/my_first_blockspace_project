@@ -1,25 +1,24 @@
 const express = require('express');
 const cors = require('cors');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
 const db = require('./db');
-const bcrypt = require('bcryptjs');
+const authMiddleware = require('./middleware/authMiddleware');
 
 const app = express();
-const PORT = 5000;
 
-// MIDDLEWARE
 app.use(cors());
 app.use(express.json());
 
-
-// HOME API
-app.get('/', (req, res) => {
-    res.send("Welcome to Blockspace Backend!");
-});
+const PORT = process.env.PORT || 5000;
 
 
-// REGISTRATION API
+// ==================================
+// REGISTER API
+// ==================================
+
 app.post('/api/register', async (req, res) => {
 
     try {
@@ -32,287 +31,298 @@ app.post('/api/register', async (req, res) => {
             });
         }
 
-        if (password.length < 6) {
-            return res.status(400).json({
-                message: "Password must be at least 6 characters"
-            });
-        }
-
-        const [existingUser] = await db.promise().query(
-            "SELECT * FROM users WHERE email = ?",
-            [email]
-        );
-
-        if (existingUser.length > 0) {
-            return res.status(409).json({
-                message: "Email already registered"
-            });
-        }
-
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        await db.promise().query(
-            "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
-            [name, email, hashedPassword]
-        );
+        const sql = `
+            INSERT INTO users (name, email, password)
+            VALUES (?, ?, ?)
+        `;
 
-        res.status(201).json({
-            message: "Registration successful!",
-            user: { name, email }
+        db.query(sql, [name, email, hashedPassword], (err, result) => {
+
+            if (err) {
+                console.log(err);
+
+                return res.status(500).json({
+                    message: "Registration failed"
+                });
+            }
+
+            res.status(201).json({
+                message: "Registration successful!"
+            });
+
         });
 
     } catch (error) {
 
-        console.log("Registration Error:", error);
+        console.log(error);
 
         res.status(500).json({
-            message: "Registration failed!"
+            message: "Server error"
         });
-
     }
-
 });
 
 
+// ==================================
 // LOGIN API
-app.post('/api/login', async (req, res) => {
+// ==================================
 
-    try {
+app.post('/api/login', (req, res) => {
 
-        const { email, password } = req.body;
+    const { email, password } = req.body;
 
-        if (!email || !password) {
-            return res.status(400).json({
-                message: "Email and password are required"
+    const sql = "SELECT * FROM users WHERE email = ?";
+
+    db.query(sql, [email], async (err, result) => {
+
+        if (err) {
+            return res.status(500).json({
+                message: "Database error"
             });
         }
 
-        const [users] = await db.promise().query(
-            "SELECT * FROM users WHERE email = ?",
-            [email]
-        );
-
-        if (users.length === 0) {
+        if (result.length === 0) {
             return res.status(401).json({
-                message: "Invalid email or password"
+                message: "User not found"
             });
         }
 
-        const user = users[0];
+        const user = result[0];
 
         const isMatch = await bcrypt.compare(password, user.password);
 
         if (!isMatch) {
             return res.status(401).json({
-                message: "Invalid email or password"
+                message: "Invalid password"
             });
         }
 
+        const token = jwt.sign(
+            {
+                id: user.id,
+                email: user.email
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: '1h'
+            }
+        );
+
         res.status(200).json({
+
             message: "Login successful!",
+
+            token: token,
+
             user: {
+                id: user.id,
                 name: user.name,
                 email: user.email
             }
+
         });
 
-    } catch (error) {
-
-        console.log("Login Error:", error);
-
-        res.status(500).json({
-            message: "Login failed!"
-        });
-
-    }
+    });
 
 });
 
 
-// CREATE BLOG API
-app.post('/api/blogs', async (req, res) => {
+// ==================================
+// CREATE BLOG API (PROTECTED)
+// ==================================
 
-    try {
+app.post('/api/blogs', authMiddleware, (req, res) => {
 
-        const {
-            title,
-            excerpt,
-            category,
-            content,
-            author,
-            authorEmail
-        } = req.body;
+    const { title, excerpt, category, content, author } = req.body;
 
-        if (!title || !excerpt || !category || !content || !authorEmail) {
-            return res.status(400).json({
-                message: "All fields are required"
+    const authorEmail = req.user.email;
+
+    const sql = `
+        INSERT INTO blogs
+        (title, excerpt, category, content, author, author_email)
+        VALUES (?, ?, ?, ?, ?, ?)
+    `;
+
+    db.query(
+        sql,
+        [title, excerpt, category, content, author, authorEmail],
+        (err, result) => {
+
+            if (err) {
+                console.log(err);
+
+                return res.status(500).json({
+                    message: "Blog creation failed"
+                });
+            }
+
+            res.status(201).json({
+                message: "Blog created successfully!",
+                blogId: result.insertId
+            });
+
+        }
+    );
+
+});
+
+
+// ==================================
+// GET ALL BLOGS API (PUBLIC)
+// ==================================
+
+app.get('/api/blogs', (req, res) => {
+
+    const sql = "SELECT * FROM blogs ORDER BY created_at DESC";
+
+    db.query(sql, (err, result) => {
+
+        if (err) {
+            return res.status(500).json({
+                message: "Unable to fetch blogs"
             });
         }
 
-        const [result] = await db.promise().query(
-            `INSERT INTO blogs
-            (title, excerpt, category, content, author, author_email)
-            VALUES (?, ?, ?, ?, ?, ?)`,
-            [title, excerpt, category, content, author, authorEmail]
-        );
+        res.status(200).json(result);
 
-        const [blogs] = await db.promise().query(
-            "SELECT * FROM blogs WHERE id = ?",
-            [result.insertId]
-        );
-
-        res.status(201).json({
-            message: "Blog published successfully!",
-            blog: blogs[0]
-        });
-
-    } catch (error) {
-
-        console.log("Create Blog Error:", error);
-
-        res.status(500).json({
-            message: "Blog publishing failed!"
-        });
-
-    }
+    });
 
 });
 
 
-// GET ALL BLOGS API
-app.get('/api/blogs', async (req, res) => {
+// ==================================
+// GET MY BLOGS API (PROTECTED)
+// ==================================
 
-    try {
+app.get('/api/my-blogs', authMiddleware, (req, res) => {
 
-        const [blogs] = await db.promise().query(
-            "SELECT * FROM blogs ORDER BY created_at DESC"
-        );
+    const email = req.user.email;
 
-        res.status(200).json({
-            blogs: blogs
-        });
+    const sql = `
+        SELECT * FROM blogs
+        WHERE author_email = ?
+        ORDER BY created_at DESC
+    `;
 
-    } catch (error) {
+    db.query(sql, [email], (err, result) => {
 
-        console.log("Get Blogs Error:", error);
+        if (err) {
+            return res.status(500).json({
+                message: "Unable to fetch your blogs"
+            });
+        }
 
-        res.status(500).json({
-            message: "Failed to fetch blogs!"
-        });
+        res.status(200).json(result);
 
-    }
+    });
 
 });
 
 
+// ==================================
 // GET SINGLE BLOG API
-app.get('/api/blogs/:id', async (req, res) => {
+// ==================================
 
-    try {
+app.get('/api/blogs/:id', (req, res) => {
 
-        const blogId = req.params.id;
+    const { id } = req.params;
 
-        const [blogs] = await db.promise().query(
-            "SELECT * FROM blogs WHERE id = ?",
-            [blogId]
-        );
+    const sql = "SELECT * FROM blogs WHERE id = ?";
 
-        if (blogs.length === 0) {
-            return res.status(404).json({
-                message: "Blog not found!"
+    db.query(sql, [id], (err, result) => {
+
+        if (err) {
+            return res.status(500).json({
+                message: "Database error"
             });
         }
 
-        res.status(200).json({
-            blog: blogs[0]
-        });
+        if (result.length === 0) {
+            return res.status(404).json({
+                message: "Blog not found"
+            });
+        }
 
-    } catch (error) {
+        res.status(200).json(result[0]);
 
-        console.log("Get Single Blog Error:", error);
-
-        res.status(500).json({
-            message: "Failed to fetch blog!"
-        });
-
-    }
+    });
 
 });
 
 
-// UPDATE BLOG API
-app.put('/api/blogs/:id', async (req, res) => {
+// ==================================
+// UPDATE BLOG API (PROTECTED)
+// ==================================
 
-    try {
+app.put('/api/blogs/:id', authMiddleware, (req, res) => {
 
-        const {
-            title,
-            excerpt,
-            category,
-            content,
-            authorEmail
-        } = req.body;
+    const { id } = req.params;
 
-        const blogId = req.params.id;
+    const { title, excerpt, category, content } = req.body;
 
-        if (!title || !excerpt || !category || !content || !authorEmail) {
-            return res.status(400).json({
-                message: "All fields are required"
+    const email = req.user.email;
+
+    const sql = `
+        UPDATE blogs
+        SET title = ?, excerpt = ?, category = ?, content = ?
+        WHERE id = ? AND author_email = ?
+    `;
+
+    db.query(
+        sql,
+        [title, excerpt, category, content, id, email],
+        (err, result) => {
+
+            if (err) {
+                return res.status(500).json({
+                    message: "Blog update failed"
+                });
+            }
+
+            if (result.affectedRows === 0) {
+                return res.status(404).json({
+                    message: "Blog not found or access denied"
+                });
+            }
+
+            res.status(200).json({
+                message: "Blog updated successfully!"
             });
+
         }
-
-        const [result] = await db.promise().query(
-            `UPDATE blogs
-            SET title = ?, excerpt = ?, category = ?, content = ?
-            WHERE id = ? AND author_email = ?`,
-            [title, excerpt, category, content, blogId, authorEmail]
-        );
-
-        if (result.affectedRows === 0) {
-            return res.status(404).json({
-                message: "Blog not found!"
-            });
-        }
-
-        res.status(200).json({
-            message: "Blog updated successfully!"
-        });
-
-    } catch (error) {
-
-        console.log("Update Blog Error:", error);
-
-        res.status(500).json({
-            message: "Blog update failed!"
-        });
-
-    }
+    );
 
 });
 
 
-// DELETE BLOG API
-app.delete('/api/blogs/:id', async (req, res) => {
+// ==================================
+// DELETE BLOG API (PROTECTED)
+// ==================================
 
-    try {
+app.delete('/api/blogs/:id', authMiddleware, (req, res) => {
 
-        const { authorEmail } = req.body;
-        const blogId = req.params.id;
+    const { id } = req.params;
 
-        if (!authorEmail) {
-            return res.status(400).json({
-                message: "Author email is required"
+    const email = req.user.email;
+
+    const sql = `
+        DELETE FROM blogs
+        WHERE id = ? AND author_email = ?
+    `;
+
+    db.query(sql, [id, email], (err, result) => {
+
+        if (err) {
+            return res.status(500).json({
+                message: "Blog deletion failed"
             });
         }
 
-        const [result] = await db.promise().query(
-            "DELETE FROM blogs WHERE id = ? AND author_email = ?",
-            [blogId, authorEmail]
-        );
-
         if (result.affectedRows === 0) {
             return res.status(404).json({
-                message: "Blog not found!"
+                message: "Blog not found or access denied"
             });
         }
 
@@ -320,20 +330,15 @@ app.delete('/api/blogs/:id', async (req, res) => {
             message: "Blog deleted successfully!"
         });
 
-    } catch (error) {
-
-        console.log("Delete Blog Error:", error);
-
-        res.status(500).json({
-            message: "Blog deletion failed!"
-        });
-
-    }
+    });
 
 });
 
 
-// START SERVER
+// ==================================
+// SERVER START
+// ==================================
+
 app.listen(PORT, () => {
 
     console.log(`Server running on port ${PORT}`);

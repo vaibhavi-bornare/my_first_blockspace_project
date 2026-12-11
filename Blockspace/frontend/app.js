@@ -1,22 +1,43 @@
+// ======================================
 // GET POSTS FROM LOCAL STORAGE
+// ======================================
+
 function getPosts() {
     return JSON.parse(localStorage.getItem("blogspace_posts")) || [];
 }
 
 
+// ======================================
 // SAVE POSTS IN LOCAL STORAGE
+// ======================================
+
 function savePosts(posts) {
     localStorage.setItem("blogspace_posts", JSON.stringify(posts));
 }
 
 
+// ======================================
 // GET CURRENT USER
+// ======================================
+
 function currentUser() {
     return JSON.parse(localStorage.getItem("blogspace_user"));
 }
 
 
+// ======================================
+// GET JWT TOKEN
+// ======================================
+
+function getToken() {
+    return localStorage.getItem("token");
+}
+
+
+// ======================================
 // CREATE AND EDIT BLOG
+// ======================================
+
 function initEditor() {
 
     let form = document.getElementById("postForm");
@@ -27,51 +48,79 @@ function initEditor() {
     let posts = getPosts();
 
     let existing = posts.find(p => String(p.id) === editId);
+
     let user = currentUser();
 
+    const token = getToken();
+
     if (existing) {
+
         document.getElementById("editorHeading").textContent = "Edit your story";
+
         document.getElementById("postTitle").value = existing.title;
+
         document.getElementById("postExcerpt").value = existing.excerpt;
+
         document.getElementById("postCategory").value = existing.category;
+
         document.getElementById("postContent").value = existing.content;
+
     }
 
     const content = document.getElementById("postContent");
+
     const preview = document.getElementById("wordPreview");
 
     function words() {
+
         preview.textContent =
             (content.value.trim().match(/\S+/g) || []).length + " words";
+
     }
 
     content.addEventListener("input", words);
+
     words();
 
+
     // FORM SUBMIT
+
     form.addEventListener("submit", async (e) => {
 
         e.preventDefault();
 
         const msg = form.querySelector(".form-message");
 
-        if (!user) {
+        if (!user || !token) {
+
             msg.textContent = "Please login before publishing.";
-            setTimeout(() => location.href = "login.html", 900);
+
+            setTimeout(() => {
+                location.href = "login.html";
+            }, 900);
+
             return;
         }
 
         let title = document.getElementById("postTitle").value.trim();
+
         let excerpt = document.getElementById("postExcerpt").value.trim();
+
         let category = document.getElementById("postCategory").value;
+
         let body = content.value.trim();
 
+
         if (body.split(/\s+/).length < 4) {
+
             msg.textContent = "Please add a little more to your story.";
+
             return;
         }
 
+
         // EDIT EXISTING BLOG
+
         if (existing) {
 
             try {
@@ -80,15 +129,17 @@ function initEditor() {
                     `http://localhost:5000/api/blogs/${existing.id}`,
                     {
                         method: "PUT",
+
                         headers: {
-                            "Content-Type": "application/json"
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
                         },
+
                         body: JSON.stringify({
                             title,
                             excerpt,
                             category,
-                            content: body,
-                            authorEmail: user.email
+                            content: body
                         })
                     }
                 );
@@ -96,7 +147,9 @@ function initEditor() {
                 const data = await response.json();
 
                 if (!response.ok) {
+
                     msg.textContent = data.message;
+
                     return;
                 }
 
@@ -105,12 +158,15 @@ function initEditor() {
                 localStorage.removeItem("blogspace_edit_id");
 
                 setTimeout(() => {
+
                     location.href = "dashboard.html";
+
                 }, 1000);
 
             } catch (error) {
 
                 msg.textContent = "Backend connection failed!";
+
                 console.log("Update Error:", error);
 
             }
@@ -118,23 +174,27 @@ function initEditor() {
             return;
         }
 
+
         // CREATE BLOG API
+
         try {
 
             const response = await fetch(
                 "http://localhost:5000/api/blogs",
                 {
                     method: "POST",
+
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
                     },
+
                     body: JSON.stringify({
                         title,
                         excerpt,
                         category,
                         content: body,
-                        author: user.name,
-                        authorEmail: user.email
+                        author: user.name
                     })
                 }
             );
@@ -142,34 +202,41 @@ function initEditor() {
             const data = await response.json();
 
             if (!response.ok) {
+
                 msg.textContent = data.message;
+
                 return;
             }
 
-            let item = data.blog;
-            item.id = String(item.id);
-
-            posts.unshift(item);
-            savePosts(posts);
-
             msg.textContent = data.message;
 
+            form.reset();
+
+            localStorage.removeItem("blogspace_edit_id");
+
             setTimeout(() => {
+
                 location.href = "dashboard.html";
+
             }, 1000);
 
         } catch (error) {
 
             msg.textContent = "Backend connection failed!";
-            console.log(error);
+
+            console.log("Create Error:", error);
 
         }
 
     });
+
 }
 
 
+// ======================================
 // REGISTRATION API
+// ======================================
+
 const registerForm = document.getElementById("registerForm");
 
 if (registerForm) {
@@ -179,9 +246,13 @@ if (registerForm) {
         e.preventDefault();
 
         const name = registerForm.querySelector('[name="name"]').value.trim();
+
         const email = registerForm.querySelector('[name="email"]').value.trim();
+
         const password = registerForm.querySelector('[name="password"]').value;
+
         const msg = registerForm.querySelector(".form-message");
+
 
         try {
 
@@ -189,9 +260,11 @@ if (registerForm) {
                 "http://localhost:5000/api/register",
                 {
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json"
                     },
+
                     body: JSON.stringify({
                         name,
                         email,
@@ -203,7 +276,9 @@ if (registerForm) {
             const data = await response.json();
 
             if (!response.ok) {
+
                 msg.textContent = data.message || "Registration failed!";
+
                 return;
             }
 
@@ -212,21 +287,28 @@ if (registerForm) {
             registerForm.reset();
 
             setTimeout(() => {
+
                 window.location.href = "login.html";
+
             }, 1500);
 
         } catch (error) {
 
             msg.textContent = "Backend connection failed!";
+
             console.log(error);
 
         }
 
     });
+
 }
 
 
-// USER LOGIN
+// ======================================
+// USER LOGIN WITH JWT AUTHENTICATION
+// ======================================
+
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
@@ -236,8 +318,11 @@ if (loginForm) {
         e.preventDefault();
 
         const email = loginForm.querySelector('[name="email"]').value.trim();
+
         const password = loginForm.querySelector('[name="password"]').value;
+
         const msg = loginForm.querySelector(".form-message");
+
 
         try {
 
@@ -245,9 +330,11 @@ if (loginForm) {
                 "http://localhost:5000/api/login",
                 {
                     method: "POST",
+
                     headers: {
                         "Content-Type": "application/json"
                     },
+
                     body: JSON.stringify({
                         email,
                         password
@@ -258,37 +345,59 @@ if (loginForm) {
             const data = await response.json();
 
             if (!response.ok) {
+
                 msg.textContent = data.message || "Login failed!";
+
                 return;
             }
+
+
+            // STORE USER DATA
 
             localStorage.setItem(
                 "blogspace_user",
                 JSON.stringify(data.user)
             );
 
+
+            // STORE JWT TOKEN
+
+            localStorage.setItem("token", data.token);
+
+
             msg.textContent = "Login successful!";
 
+
             setTimeout(() => {
+
                 window.location.href = "dashboard.html";
+
             }, 1000);
 
         } catch (error) {
 
             msg.textContent = "Backend connection failed!";
+
             console.log(error);
 
         }
 
     });
+
 }
 
 
+// ======================================
 // INITIALIZE BLOG EDITOR
+// ======================================
+
 initEditor();
 
 
+// ======================================
 // INITIALIZE DASHBOARD
+// ======================================
+
 async function initDashboard() {
 
     const dashboardPosts = document.getElementById("dashboardPosts");
@@ -297,54 +406,86 @@ async function initDashboard() {
 
     const user = currentUser();
 
-    if (!user) {
+    const token = getToken();
+
+
+    // CHECK LOGIN
+
+    if (!user || !token) {
+
         window.location.href = "login.html";
+
         return;
     }
 
+
     const searchInput = document.getElementById("searchInput");
+
     const categoryFilter = document.getElementById("categoryFilter");
 
     let myBlogs = [];
 
+
     try {
 
+        // FETCH LOGGED-IN USER BLOGS
+
         const response = await fetch(
-            "http://localhost:5000/api/blogs"
+            "http://localhost:5000/api/my-blogs",
+            {
+                method: "GET",
+
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            }
         );
 
         const data = await response.json();
 
         if (!response.ok) {
-            dashboardPosts.textContent = "Failed to load blogs.";
+
+            dashboardPosts.textContent = data.message || "Failed to load blogs.";
+
             return;
         }
 
-        // SAVE BLOGS IN LOCAL STORAGE
-        savePosts(data.blogs);
 
-        // CURRENT USER BLOGS
-        myBlogs = data.blogs.filter(
-            blog => blog.author_email === user.email
-        );
+        // BACKEND RETURNS ARRAY
+
+        myBlogs = data;
+
+
+        // SAVE BLOGS IN LOCAL STORAGE
+
+        savePosts(myBlogs);
+
 
         // USER NAME
+
         document.getElementById("userName").textContent = user.name;
 
+
         // POST COUNT
+
         document.getElementById("postCount").textContent = myBlogs.length;
 
+
         // WORD COUNT
+
         let totalWords = 0;
 
         myBlogs.forEach(blog => {
-            totalWords += blog.content.trim().split(/\s+/).length;
+
+            totalWords += (blog.content || "").trim().split(/\s+/).length;
+
         });
 
         document.getElementById("wordCount").textContent = totalWords;
 
 
         // DYNAMIC CATEGORY OPTIONS
+
         if (categoryFilter) {
 
             const categories = [...new Set(
@@ -359,6 +500,7 @@ async function initDashboard() {
                 const option = document.createElement("option");
 
                 option.value = cat;
+
                 option.textContent = cat;
 
                 categoryFilter.appendChild(option);
@@ -369,6 +511,7 @@ async function initDashboard() {
 
 
         // DISPLAY BLOGS FUNCTION
+
         function displayBlogs(blogs) {
 
             dashboardPosts.innerHTML = "";
@@ -388,6 +531,7 @@ async function initDashboard() {
 
 
                 // BLOG TITLE
+
                 const title = document.createElement("h3");
 
                 title.textContent = blog.title;
@@ -403,18 +547,21 @@ async function initDashboard() {
 
 
                 // BLOG EXCERPT
+
                 const excerpt = document.createElement("p");
 
                 excerpt.textContent = blog.excerpt;
 
 
                 // BLOG CATEGORY
+
                 const category = document.createElement("span");
 
                 category.textContent = blog.category;
 
 
                 // EDIT BUTTON
+
                 const editBtn = document.createElement("button");
 
                 editBtn.textContent = "Edit";
@@ -432,6 +579,7 @@ async function initDashboard() {
 
 
                 // DELETE BUTTON
+
                 const deleteBtn = document.createElement("button");
 
                 deleteBtn.textContent = "Delete";
@@ -450,12 +598,10 @@ async function initDashboard() {
                             `http://localhost:5000/api/blogs/${blog.id}`,
                             {
                                 method: "DELETE",
+
                                 headers: {
-                                    "Content-Type": "application/json"
-                                },
-                                body: JSON.stringify({
-                                    authorEmail: user.email
-                                })
+                                    "Authorization": `Bearer ${token}`
+                                }
                             }
                         );
 
@@ -471,6 +617,7 @@ async function initDashboard() {
                         alert("Blog deleted successfully!");
 
                         // REFRESH DASHBOARD
+
                         initDashboard();
 
                     } catch (error) {
@@ -485,6 +632,7 @@ async function initDashboard() {
 
 
                 // APPEND ELEMENTS
+
                 card.append(
                     title,
                     excerpt,
@@ -500,7 +648,8 @@ async function initDashboard() {
         }
 
 
-        // SEARCH AND CATEGORY FILTER FUNCTION
+        // SEARCH AND CATEGORY FILTER
+
         function filterBlogs() {
 
             const searchText = searchInput
@@ -510,6 +659,7 @@ async function initDashboard() {
             const selectedCategory = categoryFilter
                 ? categoryFilter.value
                 : "all";
+
 
             const filteredBlogs = myBlogs.filter(blog => {
 
@@ -532,6 +682,7 @@ async function initDashboard() {
 
 
         // SEARCH EVENT
+
         if (searchInput) {
 
             searchInput.addEventListener("input", filterBlogs);
@@ -540,6 +691,7 @@ async function initDashboard() {
 
 
         // CATEGORY FILTER EVENT
+
         if (categoryFilter) {
 
             categoryFilter.addEventListener("change", filterBlogs);
@@ -548,7 +700,9 @@ async function initDashboard() {
 
 
         // DISPLAY ALL BLOGS INITIALLY
+
         displayBlogs(myBlogs);
+
 
     } catch (error) {
 
@@ -561,30 +715,43 @@ async function initDashboard() {
 }
 
 
+// ======================================
 // INITIALIZE DASHBOARD
+// ======================================
+
 initDashboard();
 
 
+// ======================================
 // GET SINGLE BLOG DETAILS
+// ======================================
+
 async function initBlogDetails() {
 
     const blogDetails = document.getElementById("blogDetails");
 
     if (!blogDetails) return;
 
+
     // GET BLOG ID FROM URL
+
     const params = new URLSearchParams(window.location.search);
 
     const blogId = params.get("id");
 
+
     if (!blogId || !/^\d+$/.test(blogId)) {
+
         blogDetails.textContent = "Invalid Blog ID!";
+
         return;
     }
+
 
     try {
 
         // FETCH SINGLE BLOG FROM BACKEND
+
         const response = await fetch(
             `http://localhost:5000/api/blogs/${blogId}`
         );
@@ -592,32 +759,41 @@ async function initBlogDetails() {
         const data = await response.json();
 
         if (!response.ok) {
+
             blogDetails.textContent = data.message || "Blog not found!";
+
             return;
         }
 
-        const blog = data.blog;
+
+        // BACKEND RETURNS SINGLE OBJECT
+
+        const blog = data;
 
 
         // BLOG TITLE
+
         const title = document.createElement("h1");
 
         title.textContent = blog.title;
 
 
         // BLOG CATEGORY
+
         const category = document.createElement("p");
 
         category.textContent = "Category: " + blog.category;
 
 
         // BLOG AUTHOR
+
         const author = document.createElement("p");
 
         author.textContent = "Written by: " + blog.author;
 
 
         // PUBLISHED DATE
+
         const date = document.createElement("p");
 
         date.textContent = "Published on: " +
@@ -625,12 +801,14 @@ async function initBlogDetails() {
 
 
         // BLOG EXCERPT
+
         const excerpt = document.createElement("h3");
 
         excerpt.textContent = blog.excerpt;
 
 
         // BLOG CONTENT
+
         const content = document.createElement("p");
 
         content.textContent = blog.content;
@@ -641,6 +819,7 @@ async function initBlogDetails() {
 
 
         // DISPLAY BLOG DETAILS
+
         blogDetails.innerHTML = "";
 
         blogDetails.append(
@@ -651,6 +830,7 @@ async function initBlogDetails() {
             excerpt,
             content
         );
+
 
     } catch (error) {
 
@@ -663,5 +843,27 @@ async function initBlogDetails() {
 }
 
 
+// ======================================
 // INITIALIZE BLOG DETAILS PAGE
+// ======================================
+
 initBlogDetails();
+
+
+// ======================================
+// LOGOUT FUNCTION
+// ======================================
+
+function logout() {
+
+    localStorage.removeItem("blogspace_user");
+
+    localStorage.removeItem("token");
+
+    localStorage.removeItem("blogspace_posts");
+
+    localStorage.removeItem("blogspace_edit_id");
+
+    window.location.href = "login.html";
+
+}
