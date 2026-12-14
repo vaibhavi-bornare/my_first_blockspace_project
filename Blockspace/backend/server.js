@@ -1,3 +1,4 @@
+
 const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
@@ -45,7 +46,7 @@ app.post('/api/register', async (req, res) => {
         db.query(sql, [name, email, hashedPassword], (err, result) => {
 
             if (err) {
-                console.log(err);
+                console.log("REGISTER ERROR:", err);
 
                 return res.status(500).json({
                     message: "Registration failed"
@@ -60,7 +61,7 @@ app.post('/api/register', async (req, res) => {
 
     } catch (error) {
 
-        console.log(error);
+        console.log("REGISTER SERVER ERROR:", error);
 
         res.status(500).json({
             message: "Server error"
@@ -82,6 +83,8 @@ app.post('/api/login', (req, res) => {
     db.query(sql, [email], async (err, result) => {
 
         if (err) {
+            console.log("LOGIN ERROR:", err);
+
             return res.status(500).json({
                 message: "Database error"
             });
@@ -155,7 +158,7 @@ app.post('/api/blogs', authMiddleware, (req, res) => {
         (err, result) => {
 
             if (err) {
-                console.log(err);
+                console.log("CREATE BLOG ERROR:", err);
 
                 return res.status(500).json({
                     message: "Blog creation failed"
@@ -184,6 +187,9 @@ app.get('/api/blogs', (req, res) => {
     db.query(sql, (err, result) => {
 
         if (err) {
+
+            console.log("FETCH BLOGS ERROR:", err);
+
             return res.status(500).json({
                 message: "Unable to fetch blogs"
             });
@@ -213,6 +219,8 @@ app.get('/api/my-blogs', authMiddleware, (req, res) => {
     db.query(sql, [email], (err, result) => {
 
         if (err) {
+            console.log("FETCH MY BLOGS ERROR:", err);
+
             return res.status(500).json({
                 message: "Unable to fetch your blogs"
             });
@@ -238,6 +246,8 @@ app.get('/api/blogs/:id', (req, res) => {
     db.query(sql, [id], (err, result) => {
 
         if (err) {
+            console.log("SINGLE BLOG ERROR:", err);
+
             return res.status(500).json({
                 message: "Database error"
             });
@@ -280,6 +290,8 @@ app.put('/api/blogs/:id', authMiddleware, (req, res) => {
         (err, result) => {
 
             if (err) {
+                console.log("UPDATE BLOG ERROR:", err);
+
                 return res.status(500).json({
                     message: "Blog update failed"
                 });
@@ -319,6 +331,8 @@ app.delete('/api/blogs/:id', authMiddleware, (req, res) => {
     db.query(sql, [id, email], (err, result) => {
 
         if (err) {
+            console.log("DELETE BLOG ERROR:", err);
+
             return res.status(500).json({
                 message: "Blog deletion failed"
             });
