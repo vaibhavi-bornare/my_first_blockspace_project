@@ -908,3 +908,70 @@ function logout() {
     window.location.href = "login.html";
 
 }
+// ======================================
+// LOAD LATEST BLOGS ON HOME PAGE
+// ======================================
+
+async function initHome() {
+
+    const latestBlogs = document.getElementById("latestBlogs");
+
+    if (!latestBlogs) return;
+
+    try {
+
+        const response = await fetch(`${API_BASE_URL}/api/blogs`);
+
+        const blogs = await response.json();
+
+        if (!response.ok) {
+            throw new Error("Failed to load blogs");
+        }
+
+        latestBlogs.innerHTML = "";
+
+        if (blogs.length === 0) {
+            latestBlogs.textContent = "No blogs available yet.";
+            return;
+        }
+
+        blogs.forEach(blog => {
+
+            const card = document.createElement("div");
+
+            card.className = "blog-card";
+
+            const title = document.createElement("h3");
+            title.textContent = blog.title;
+
+            const excerpt = document.createElement("p");
+            excerpt.textContent = blog.excerpt || "";
+
+            const category = document.createElement("span");
+            category.textContent = blog.category;
+
+            const readMore = document.createElement("button");
+            readMore.textContent = "Read More";
+
+            readMore.addEventListener("click", () => {
+                window.location.href =
+                    `blog-details.html?id=${blog.id}`;
+            });
+
+            card.append(title, excerpt, category, readMore);
+
+            latestBlogs.appendChild(card);
+
+        });
+
+    } catch (error) {
+
+        console.log("Home Page Error:", error);
+
+        latestBlogs.textContent = "Backend connection failed.";
+
+    }
+
+}
+
+initHome();
