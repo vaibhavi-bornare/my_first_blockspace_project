@@ -1,4 +1,11 @@
 // ======================================
+// BACKEND API URL
+// ======================================
+
+const API_BASE_URL = "https://myfirstblockspaceproject-production.up.railway.app";
+
+
+// ======================================
 // GET POSTS FROM LOCAL STORAGE
 // ======================================
 
@@ -126,7 +133,7 @@ function initEditor() {
             try {
 
                 const response = await fetch(
-                    `http://localhost:5000/api/blogs/${existing.id}`,
+                    `${API_BASE_URL}/api/blogs/${existing.id}`,
                     {
                         method: "PUT",
 
@@ -180,7 +187,7 @@ function initEditor() {
         try {
 
             const response = await fetch(
-                "http://localhost:5000/api/blogs",
+                `${API_BASE_URL}/api/blogs`,
                 {
                     method: "POST",
 
@@ -257,7 +264,7 @@ if (registerForm) {
         try {
 
             const response = await fetch(
-                "http://localhost:5000/api/register",
+                `${API_BASE_URL}/api/register`,
                 {
                     method: "POST",
 
@@ -327,7 +334,7 @@ if (loginForm) {
         try {
 
             const response = await fetch(
-                "http://localhost:5000/api/login",
+                `${API_BASE_URL}/api/login`,
                 {
                     method: "POST",
 
@@ -431,7 +438,7 @@ async function initDashboard() {
         // FETCH LOGGED-IN USER BLOGS
 
         const response = await fetch(
-            "http://localhost:5000/api/my-blogs",
+            `${API_BASE_URL}/api/my-blogs`,
             {
                 method: "GET",
 
@@ -607,7 +614,7 @@ async function initDashboard() {
                     try {
 
                         const deleteResponse = await fetch(
-                            `http://localhost:5000/api/blogs/${blog.id}`,
+                            `${API_BASE_URL}/api/blogs/${blog.id}`,
                             {
                                 method: "DELETE",
 
@@ -763,7 +770,7 @@ async function initBlogDetails() {
         // FETCH SINGLE BLOG FROM BACKEND
 
         const response = await fetch(
-            `http://localhost:5000/api/blogs/${blogId}`
+            `${API_BASE_URL}/api/blogs/${blogId}`
         );
 
         const data = await response.json();
