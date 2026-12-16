@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Home | BlogSpace</title>
+    <title>BlogSpace | Home</title>
 
     <link rel="stylesheet" href="style.css">
 </head>
@@ -13,87 +13,48 @@
 <body>
 
     <!-- NAVBAR -->
-    <header class="navbar">
+    <nav class="navbar">
 
-        <a class="brand" href="index.html">BlogSpace</a>
+        <div class="logo">
+            BlogSpace
+        </div>
 
-        <nav>
-            <a href="index.html" class="active">Home</a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="login.html">Login</a>
+            <a href="register.html">Register</a>
             <a href="dashboard.html">Dashboard</a>
-            <a href="create-blog.html">Write Blog</a>
-        </nav>
+        </div>
 
-    </header>
+    </nav>
 
 
     <!-- HERO SECTION -->
     <section class="hero">
 
-        <div class="hero-copy">
+        <h1>Welcome to BlogSpace</h1>
 
-            <span class="eyebrow">WELCOME TO BLOGSPACE</span>
+        <p>
+            Share your thoughts, stories and ideas with the world.
+        </p>
 
-            <h1>
-                Welcome to <em>BlogSpace</em>
-            </h1>
-
-            <p>
-                Share your thoughts, stories and ideas with the world.
-                Create your own blogs and inspire others.
-            </p>
-
-            <a href="dashboard.html" class="btn btn-primary btn-large">
-                Start Writing
-            </a>
-
-        </div>
-
-
-        <div class="hero-art">
-
-            <div class="art-orb"></div>
-
-            <div class="art-card card-one">
-
-                <span>✍</span>
-
-                <h3>Share Your Story</h3>
-
-                <small>Write. Create. Inspire.</small>
-
-            </div>
-
-            <div class="art-card card-two">
-
-                <div class="art-lines"></div>
-                <div class="art-lines short"></div>
-                <div class="art-lines medium"></div>
-                <div class="art-lines"></div>
-
-            </div>
-
-        </div>
+        <a href="register.html" class="btn">
+            Start Writing
+        </a>
 
     </section>
 
 
-    <!-- LATEST STORIES SECTION -->
-    <section class="section latest-stories">
+    <!-- LATEST STORIES -->
+    <section class="latest-stories">
 
-        <div class="section-heading">
+        <h2>Latest Stories</h2>
 
-            <div>
-                <span class="eyebrow">EXPLORE BLOGS</span>
-                <h2>Latest Stories</h2>
-            </div>
-
-            <p>Explore stories shared by our community.</p>
-
-        </div>
+        <p>Explore the latest blogs shared by our community.</p>
 
 
-        <!-- SEARCH AND CATEGORY FILTER -->
-        <div class="blog-filters">
+        <!-- SEARCH AND FILTER -->
+        <div class="filter-section">
 
             <input
                 type="text"
@@ -103,41 +64,19 @@
 
             <select id="homeCategory">
 
-                <option value="all">All Categories</option>
+                <option value="All">All Categories</option>
 
             </select>
 
         </div>
 
 
-        <!-- BLOG CARDS -->
+        <!-- BLOG POSTS -->
         <div class="posts-grid" id="homePosts">
 
             <p>Loading blogs...</p>
 
         </div>
-
-    </section>
-
-
-    <!-- JOIN BANNER -->
-    <section class="join-banner">
-
-        <div>
-
-            <span class="eyebrow">JOIN OUR COMMUNITY</span>
-
-            <h2>Share Your Story With The World</h2>
-
-            <p>
-                Join BlogSpace and start publishing your blogs today.
-            </p>
-
-        </div>
-
-        <a href="dashboard.html" class="btn btn-light">
-            Join Now
-        </a>
 
     </section>
 
@@ -153,219 +92,6 @@
 
 
     <!-- JAVASCRIPT -->
-    <script>
-
-        let allBlogs = [];
-
-        const homePosts = document.getElementById("homePosts");
-
-        const homeSearch = document.getElementById("homeSearch");
-
-        const homeCategory = document.getElementById("homeCategory");
-
-
-        // FETCH BLOGS FROM BACKEND
-        async function initHomePosts() {
-
-            try {
-
-                const response = await fetch(
-                    "http://localhost:5000/api/blogs"
-                );
-
-                const blogs = await response.json();
-
-                if (!response.ok) {
-
-                    homePosts.textContent = "Failed to load blogs.";
-
-                    return;
-
-                }
-
-                allBlogs = Array.isArray(blogs) ? blogs : [];
-
-                loadCategories();
-
-                displayBlogs(allBlogs);
-
-            }
-            catch (error) {
-
-                console.log("Home Page Error:", error);
-
-                homePosts.textContent = "Backend connection failed.";
-
-            }
-
-        }
-
-
-        // LOAD CATEGORIES
-        function loadCategories() {
-
-            const categories = [...new Set(
-
-                allBlogs
-                    .map(blog => blog.category)
-                    .filter(Boolean)
-
-            )];
-
-            homeCategory.innerHTML =
-                '<option value="all">All Categories</option>';
-
-            categories.forEach(category => {
-
-                const option = document.createElement("option");
-
-                option.value = category;
-
-                option.textContent = category;
-
-                homeCategory.appendChild(option);
-
-            });
-
-        }
-
-
-        // DISPLAY BLOGS
-        function displayBlogs(blogs) {
-
-            homePosts.innerHTML = "";
-
-            if (blogs.length === 0) {
-
-                homePosts.innerHTML =
-                    '<div class="empty-state"><h3>No Blogs Found</h3><p>Try another search or category.</p></div>';
-
-                return;
-
-            }
-
-            blogs.forEach(blog => {
-
-                const card = document.createElement("div");
-
-                card.className = "post-card";
-
-
-                const category = document.createElement("span");
-
-                category.className = "post-category";
-
-                category.textContent = blog.category || "General";
-
-
-                const title = document.createElement("h3");
-
-                title.textContent = blog.title;
-
-
-                const excerpt = document.createElement("p");
-
-                excerpt.textContent = blog.excerpt || "";
-
-
-                const meta = document.createElement("div");
-
-                meta.className = "post-meta";
-
-                const date = blog.created_at
-                    ? new Date(blog.created_at).toLocaleDateString()
-                    : "";
-
-                meta.textContent =
-                    "By " + (blog.author || "Unknown") + " | " + date;
-
-
-                card.append(category, title, excerpt, meta);
-
-
-                card.style.cursor = "pointer";
-
-                card.addEventListener("click", () => {
-
-                    window.location.href =
-                        `blog-details.html?id=${blog.id}`;
-
-                });
-
-
-                homePosts.appendChild(card);
-
-            });
-
-        }
-
-
-        // SEARCH AND CATEGORY FILTER
-        function filterBlogs() {
-
-            const searchText =
-                homeSearch.value.toLowerCase().trim();
-
-            const selectedCategory =
-                homeCategory.value;
-
-
-            const filteredBlogs = allBlogs.filter(blog => {
-
-                const title =
-                    (blog.title || "").toLowerCase();
-
-                const excerpt =
-                    (blog.excerpt || "").toLowerCase();
-
-                const category =
-                    (blog.category || "").toLowerCase();
-
-                const author =
-                    (blog.author || "").toLowerCase();
-
-
-                const matchesSearch =
-
-                    title.includes(searchText) ||
-
-                    excerpt.includes(searchText) ||
-
-                    category.includes(searchText) ||
-
-                    author.includes(searchText);
-
-
-                const matchesCategory =
-
-                    selectedCategory === "all" ||
-
-                    blog.category === selectedCategory;
-
-
-                return matchesSearch && matchesCategory;
-
-            });
-
-
-            displayBlogs(filteredBlogs);
-
-        }
-
-
-        // SEARCH EVENT
-        homeSearch.addEventListener("input", filterBlogs);
-
-
-        // CATEGORY EVENT
-        homeCategory.addEventListener("change", filterBlogs);
-
-
-        // INITIALIZE HOMEPAGE
-        initHomePosts();
-
-    </script>
-
     <script src="app.js"></script>
 
 </body>
